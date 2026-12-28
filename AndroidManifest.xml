@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.minhatv.tela" android:versionCode="5" android:versionName="1.4">
+ <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="23"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+ <uses-feature android:name="android.software.leanback" android:required="false"/>
+ <application android:label="Minha TV" android:icon="@drawable/icone" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false">
+  <activity android:name=".Tela" android:launchMode="singleTask" android:screenOrientation="landscape" android:stateNotNeeded="true" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+  </activity>
+  <activity android:name=".Video" android:exported="false" android:screenOrientation="landscape" android:hardwareAccelerated="true" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout"/>
+ </application>
+</manifest>
