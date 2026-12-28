@@ -73,6 +73,7 @@ public class Tela extends Activity {
         lista = new Lista(); grade.setAdapter(lista);
         grade.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View v, int i, long id) {
+                if (apps.get(i).ordem == -1) { abrir(new Intent(Tela.this, Canais.class)); return; }
                 if (apps.get(i).pacote.equals(getPackageName())) { abrir(new Intent(Tela.this, Video.class).putExtra("site", apps.get(i).ordem == 2 ? "globoplay" : "youtube")); return; }
                 abrir(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(apps.get(i).alvo).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }});
@@ -136,6 +137,8 @@ public class Tela extends Activity {
             }
             App yt = new App(); yt.nome = "YouTube"; yt.pacote = getPackageName(); yt.ordem = 0; yt.icone = getResources().getDrawable(R.drawable.video, null);
             m.put("yt", yt);
+            App tv = new App(); tv.nome = "TV aberta"; tv.pacote = getPackageName(); tv.ordem = -1; tv.icone = getResources().getDrawable(R.drawable.canais, null);
+            m.put("tv", tv);
             App gp = new App(); gp.nome = "Globoplay"; gp.pacote = getPackageName(); gp.ordem = 2; gp.icone = getResources().getDrawable(R.drawable.novelas, null);
             m.put("gp", gp);
             final List<App> novo = new ArrayList<App>(m.values());

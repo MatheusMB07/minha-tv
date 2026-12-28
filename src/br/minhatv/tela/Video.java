@@ -116,6 +116,7 @@ public class Video extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         web.setBackgroundColor(Color.BLACK);
         web.setWebViewClient(new WebViewClient() {
+            public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) { return q.isForMainFrame() && shouldOverrideUrlLoading(w, q.getUrl().toString()); }
             @Override public boolean shouldOverrideUrlLoading(WebView w, String u) {
                 Uri i = Uri.parse(u); String h = i.getHost();
                 if (!"https".equals(i.getScheme()) || h == null) return true;
