@@ -18,9 +18,10 @@ public class Canais extends Activity {
         + "CNN Brasil|https://www.youtube.com/@CNNbrasil/live|A8323A\nTV Aparecida|https://www.youtube.com/@tvaparecida/live|2E6E8E\n";
     static final String AMPLIAR = "(function(){function s(e,k,v){e.style.setProperty(k,v,'important')}var a=null;"
         + "if(location.hostname.indexOf('youtube.com')>=0)a=document.querySelector('#movie_player')||document.querySelector('#player-container-id');"
-        + "else{var m=0,l=document.querySelectorAll('video,iframe');for(var i=0;i<l.length;i++){var r=l[i].getBoundingClientRect(),q=r.width/(r.height||1);"
-        + "if(r.width>=200&&q>1.25&&q<2.7&&r.width*r.height>m){m=r.width*r.height;a=l[i]}}}"
-        + "if(!a)return 'nao';for(var p=a.parentElement;p&&p!==document.documentElement;p=p.parentElement){"
+        + "else{var m=0,b=0,l=document.querySelectorAll('video,iframe');for(var i=0;i<l.length;i++){var r=l[i].getBoundingClientRect(),q=r.width/(r.height||1);"
+        + "z=r.width*r.height*(l[i].tagName=='VIDEO'||/player|youtube|spalla|embed|live|stream/i.test(l[i].src||'')&&!/googlesyndication|doubleclick/i.test(l[i].src||'')?20:1);if(r.width>=200&&q>1.25&&q<2.7&&z>m){m=z;a=l[i];b=z>r.width*r.height}}if(a&&!b&&(window.__rol||0)<12)a=null}"
+        + "if(!a){if(location.hostname.indexOf('youtube.com')<0){var n=window.__rol=(window.__rol||0)+1;window.scrollTo(0,(n%5)*window.innerHeight*0.5);}return 'nao'}"
+        + "if(a.tagName=='IFRAME'&&/[?&]muted=1/.test(a.src)&&!window.__som){window.__som=1;a.src=a.src.replace(/([?&])muted=1/,'$1muted=0')}for(var p=a.parentElement;p&&p!==document.documentElement;p=p.parentElement){"
         + "s(p,'transform','none');s(p,'filter','none');s(p,'contain','none');s(p,'perspective','none');s(p,'will-change','auto');s(p,'overflow','visible');s(p,'z-index','2147483646')}"
         + "s(document.documentElement,'overflow','hidden');var f={position:'fixed',top:'0',left:'0',right:'auto',bottom:'auto',width:'100vw',height:'100vh','max-width':'none','max-height':'none',"
         + "'min-height':'0',margin:'0',padding:'0','z-index':'2147483647',background:'#000',transform:'none'};for(var k in f)s(a,k,f[k]);"
@@ -113,7 +114,7 @@ public class Canais extends Activity {
             if (r != null && r.contains("ok")) { if (!pronto) { pronto = true; String[] c = canais.get(atual);
                 if (c.length == 4) { ui.postDelayed(clique, Integer.parseInt(c[3])); return; }
                 capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); } }
-            else if (!pronto && t > 30000) { pronto = true; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + " não está ao vivo agora. Aperte ▲ ou ▼ para outro canal.", 15000); }
+            else if (!pronto && t > 60000) { pronto = true; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + " não está ao vivo agora. Aperte ▲ ou ▼ para outro canal.", 15000); }
         }});
         ui.postDelayed(this, pronto ? 5000 : 1500);
     }};
