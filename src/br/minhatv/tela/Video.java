@@ -13,10 +13,19 @@ import android.widget.*;
 public class Video extends Activity {
     static final String INICIO = "https://m.youtube.com/";
     static final String SEMANA = "CAMSBAgDEAE%3D", HOJE = "EgQIAhAB";
-    static final String[][] CATEGORIAS = {
-        {"Em alta", "brasil", SEMANA}, {"Sertanejo", "música sertaneja", SEMANA}, {"Músicas", "clipe oficial", SEMANA},
-        {"Futebol", "futebol gols melhores momentos", SEMANA}, {"Notícias", "jornal notícias", HOJE},
-        {"Humor", "humor comédia", SEMANA}, {"Receitas", "receita fácil", SEMANA}};
+    static final String AOVIVO = "EgJAAQ%3D%3D";
+    static final int VERDE = 0xFF1B7A4B, ROXO = 0xFF6B3FA0, AZUL = 0xFF1F5FA8, LARANJA = 0xFFB5521B;
+    static String ano() { return " " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR); }
+    static final Object[][] ATALHOS = {
+        {"Músicas mais tocadas", "músicas mais tocadas brasil" + ano(), null, ROXO}, {"Sertanejo", "música sertaneja", SEMANA, ROXO},
+        {"Modão", "modão sertanejo as melhores", null, ROXO}, {"Pagode", "pagode ao vivo as melhores", null, ROXO},
+        {"Futebol ao vivo", "futebol ao vivo", AOVIVO, VERDE}, {"Gols e melhores momentos", "futebol gols melhores momentos", SEMANA, VERDE},
+        {"Notícias do futebol", "notícias futebol brasileiro", HOJE, VERDE}, {"Mesa redonda ao vivo", "debate futebol ao vivo", AOVIVO, VERDE},
+        {"Notícias ao vivo", "jornal notícias ao vivo brasil", AOVIVO, AZUL}, {"Notícias de hoje", "jornal notícias", HOJE, AZUL},
+        {"Rádio ao vivo", "rádio ao vivo música brasileira", AOVIVO, AZUL}, {"Podcasts", "podcast brasil", SEMANA, AZUL},
+        {"Humor", "humor comédia brasil", SEMANA, LARANJA}, {"Receitas", "receita fácil", SEMANA, LARANJA},
+        {"Churrasco", "churrasco receita", null, LARANJA}, {"Desenhos", "desenho infantil em português", null, LARANJA}};
+    private FrameLayout meio; private LinearLayout atalhos;
     private final java.util.List<TextView> abas = new java.util.ArrayList<TextView>();
 
     static String lista(String busca, String filtro) {
@@ -24,6 +33,7 @@ public class Video extends Activity {
 
     void aba(TextView v, String url) {
         for (TextView t : abas) t.setBackground(caixa(t == v ? 0xFF2F6FED : 0xFF2A3750));
+        atalhos.setVisibility(url == null && v == abas.get(0) ? View.VISIBLE : View.GONE);
         if (url != null) web.loadUrl(url); }
 
     private FrameLayout raiz;
@@ -58,11 +68,25 @@ public class Video extends Activity {
         try { web = new WebView(this); }
         catch (Throwable t) { Toast.makeText(this, "Navegador interno indisponível", Toast.LENGTH_LONG).show(); finish(); return; }
         botao(barra, "Buscar", new View.OnClickListener() { public void onClick(View v) { buscar(); }});
-        for (final String[] c : CATEGORIAS) abas.add(botao(barra, c[0], new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, lista(c[1], c[2])); }}));
+        abas.add(botao(barra, "Atalhos", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, null); }}));
+        abas.add(botao(barra, "Em alta", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, lista("brasil", SEMANA)); }}));
         abas.add(botao(barra, "Para você", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, INICIO); }}));
         botao(barra, "Sair", new View.OnClickListener() { public void onClick(View v) { finish(); }});
         conteudo.addView(barra, new LinearLayout.LayoutParams(-1, -2));
-        conteudo.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        meio = new FrameLayout(this); meio.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        atalhos = new LinearLayout(this); atalhos.setOrientation(LinearLayout.VERTICAL); atalhos.setBackgroundColor(0xFF0F1520);
+        atalhos.setPadding(dp(14), dp(10), dp(14), dp(14)); atalhos.setClickable(true);
+        LinearLayout linha = null;
+        for (int i = 0; i < ATALHOS.length; i++) {
+            if (i % 4 == 0) { linha = new LinearLayout(this); atalhos.addView(linha, new LinearLayout.LayoutParams(-1, 0, 1)); }
+            final Object[] a = ATALHOS[i];
+            TextView t = new TextView(this); t.setText((String) a[0]); t.setTextColor(Color.WHITE); t.setTextSize(18); t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(8), dp(4), dp(8), dp(4)); t.setBackground(caixa((Integer) a[3]));
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { aba(null, lista((String) a[1], (String) a[2])); }});
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(6), dp(6), dp(6), dp(6)); linha.addView(t, p);
+        }
+        meio.addView(atalhos, new FrameLayout.LayoutParams(-1, -1));
+        conteudo.addView(meio, new LinearLayout.LayoutParams(-1, 0, 1));
         raiz.addView(conteudo, new FrameLayout.LayoutParams(-1, -1));
         seta = new Seta(this); raiz.addView(seta, new FrameLayout.LayoutParams(dp(28), dp(38)));
         setContentView(raiz);
@@ -78,7 +102,7 @@ public class Video extends Activity {
                 return !(h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be") || h.equals("consent.google.com"));
             }
             @Override public void onReceivedError(WebView w, int c, String d, String u) {
-                Toast.makeText(Video.this, "Sem conexão. Confira a internet e escolha uma categoria.", Toast.LENGTH_LONG).show(); }
+                Toast.makeText(Video.this, "Sem conexão. Confira a internet e escolha outro atalho.", Toast.LENGTH_LONG).show(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View v, CustomViewCallback cb) {
@@ -89,7 +113,7 @@ public class Video extends Activity {
             @Override public void onHideCustomView() { sairCheia(); }
         });
         raiz.post(new Runnable() { public void run() { x = raiz.getWidth() / 2f; y = raiz.getHeight() / 2f; mover(); }});
-        aba(abas.get(0), lista(CATEGORIAS[0][1], CATEGORIAS[0][2]));
+        aba(abas.get(0), null);
     }
 
     void sairCheia() {
@@ -102,8 +126,8 @@ public class Video extends Activity {
     GradientDrawable caixa(int cor) { GradientDrawable g = new GradientDrawable(); g.setColor(cor); g.setCornerRadius(dp(8)); return g; }
 
     TextView botao(LinearLayout pai, String t, View.OnClickListener l) {
-        TextView v = new TextView(this); v.setText(t); v.setTextColor(Color.WHITE); v.setTextSize(14);
-        v.setPadding(dp(11), dp(7), dp(11), dp(7)); v.setSingleLine(true); v.setBackground(caixa(0xFF2A3750)); v.setOnClickListener(l);
+        TextView v = new TextView(this); v.setText(t); v.setTextColor(Color.WHITE); v.setTextSize(16);
+        v.setPadding(dp(16), dp(8), dp(16), dp(8)); v.setSingleLine(true); v.setBackground(caixa(0xFF2A3750)); v.setOnClickListener(l);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.rightMargin = dp(6); pai.addView(v, p); return v;
     }
 
@@ -118,9 +142,9 @@ public class Video extends Activity {
             float t = Math.min(0.05f, (n - ultimo) / 1e9f); ultimo = n;
             vel = Math.min(dp(1300), vel + dp(1500) * t);
             float px = vel * t;
-            if (cheia == null && dy != 0) {
+            if (cheia == null && dy != 0 && atalhos.getVisibility() != View.VISIBLE) {
                 int faixa = dp(24);
-                boolean borda = dy > 0 ? y > raiz.getHeight() - faixa : (y < web.getTop() + faixa && y >= web.getTop());
+                boolean borda = dy > 0 ? y > raiz.getHeight() - faixa : (y < meio.getTop() + faixa && y >= meio.getTop());
                 if (borda && web.canScrollVertically(dy)) { web.scrollBy(0, Math.round(dy * px)); x += dx * px; mover();
                     Choreographer.getInstance().postFrameCallback(this); return; }
             }
@@ -171,10 +195,13 @@ public class Video extends Activity {
     void mostrarSeta() { seta.setVisibility(View.VISIBLE); seta.bringToFront(); setaAte = SystemClock.uptimeMillis() + 5000; seta.removeCallbacks(esconder); seta.postDelayed(esconder, 5000); }
 
     @Override public void onBackPressed() {
-        if (cheia != null) sairCheia(); else if (web.canGoBack()) web.goBack(); else finish(); }
+        if (cheia != null) sairCheia();
+        else if (atalhos.getVisibility() == View.VISIBLE) finish();
+        else if (String.valueOf(web.getUrl()).contains("/watch") && web.canGoBack()) web.goBack();
+        else aba(abas.get(0), null); }
     @Override protected void onPause() { super.onPause(); dx = dy = 0; if (web != null) { js("v.pause()"); web.onPause(); } }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onDestroy() { if (web != null) { conteudo.removeView(web); web.destroy(); } super.onDestroy(); }
+    @Override protected void onDestroy() { if (web != null) { meio.removeView(web); web.destroy(); } super.onDestroy(); }
 
     void buscar() {
         dx = dy = 0;
