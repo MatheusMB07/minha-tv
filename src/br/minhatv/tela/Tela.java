@@ -60,6 +60,7 @@ public class Tela extends Activity {
         botao(topo, "Atualizar sistema", new View.OnClickListener() { public void onClick(View v) { new Atualizador(Tela.this).iniciar(); }});
         botao(topo, "Configurações", new View.OnClickListener() { public void onClick(View v) {
             abrir(new Intent(android.provider.Settings.ACTION_SETTINGS)); }});
+        botao(topo, "Conta Google", new View.OnClickListener() { public void onClick(View v) { contaGoogle(); }});
         botao(topo, "Desenvolvedor", new View.OnClickListener() { public void onClick(View v) { desenvolvedor(); }});
         botao(topo, "Sobre a box", new View.OnClickListener() { public void onClick(View v) { sobre(); }});
         raiz.addView(topo, new LinearLayout.LayoutParams(-1, -2));
@@ -98,11 +99,11 @@ public class Tela extends Activity {
     void botao(LinearLayout pai, String t, View.OnClickListener l) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(16); v.setTextColor(Color.WHITE);
-        v.setPadding(dp(16), dp(10), dp(16), dp(10));
+        v.setPadding(dp(12), dp(10), dp(12), dp(10));
         v.setBackground(foco()); v.setFocusable(true); v.setClickable(true);
         v.setOnClickListener(l);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-        p.leftMargin = dp(12); pai.addView(v, p);
+        p.leftMargin = dp(8); pai.addView(v, p);
     }
 
     boolean abrir(Intent i) {
@@ -174,6 +175,26 @@ public class Tela extends Activity {
             ((TextView) l.getChildAt(1)).setText(a.nome);
             return l;
         }
+    }
+
+    /** Conta Google sem passar pela lista de contas das Configuracoes, que trava nesta box. */
+    void contaGoogle() {
+        String[] n = {"Entrar com uma conta", "Ver ou remover contas", "Play Services (limpar dados)", "Play Store (limpar dados)", "App Configurações (limpar dados)"};
+        new AlertDialog.Builder(this).setTitle("Conta Google").setItems(n, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int i) {
+            if (i == 0) entrarGoogle();
+            else if (i == 1) abrir(new Intent(android.provider.Settings.ACTION_SYNC_SETTINGS));
+            else abrir(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + (i == 2 ? "com.google.android.gms" : i == 3 ? "com.android.vending" : "com.android.settings"))));
+        }}).setNegativeButton("Fechar", null).show();
+    }
+    void entrarGoogle() {
+        Toast.makeText(this, "Abrindo o login do Google...", Toast.LENGTH_LONG).show();
+        try { android.accounts.AccountManager.get(this).addAccount("com.google", null, null, null, this, new android.accounts.AccountManagerCallback<Bundle>() {
+            public void run(android.accounts.AccountManagerFuture<Bundle> f) { if (isFinishing()) return; String m;
+                try { f.getResult(); m = "Conta adicionada. Abra a Play Store."; }
+                catch (android.accounts.OperationCanceledException e) { m = "O login foi fechado antes de terminar."; }
+                catch (Throwable e) { m = "O login do Google não abriu.\n\n" + e; }
+                new AlertDialog.Builder(Tela.this).setTitle("Conta Google").setMessage(m).setPositiveButton("Fechar", null).show(); }}, null);
+        } catch (Throwable e) { new AlertDialog.Builder(this).setTitle("Conta Google").setMessage("O login do Google não abriu.\n\n" + e).setPositiveButton("Fechar", null).show(); }
     }
 
     void desenvolvedor() {
