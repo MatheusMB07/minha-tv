@@ -12,6 +12,20 @@ import android.widget.*;
 
 public class Video extends Activity {
     static final String INICIO = "https://m.youtube.com/";
+    static final String SEMANA = "CAMSBAgDEAE%3D", HOJE = "EgQIAhAB";
+    static final String[][] CATEGORIAS = {
+        {"Em alta", "brasil", SEMANA}, {"Sertanejo", "música sertaneja", SEMANA}, {"Músicas", "clipe oficial", SEMANA},
+        {"Futebol", "futebol gols melhores momentos", SEMANA}, {"Notícias", "jornal notícias", HOJE},
+        {"Humor", "humor comédia", SEMANA}, {"Receitas", "receita fácil", SEMANA}};
+    private final java.util.List<TextView> abas = new java.util.ArrayList<TextView>();
+
+    static String lista(String busca, String filtro) {
+        return "https://m.youtube.com/results?hl=pt&gl=BR&search_query=" + Uri.encode(busca) + (filtro == null ? "" : "&sp=" + filtro); }
+
+    void aba(TextView v, String url) {
+        for (TextView t : abas) t.setBackground(caixa(t == v ? 0xFF2F6FED : 0xFF2A3750));
+        if (url != null) web.loadUrl(url); }
+
     private FrameLayout raiz;
     private LinearLayout conteudo;
     private WebView web;
@@ -44,8 +58,8 @@ public class Video extends Activity {
         try { web = new WebView(this); }
         catch (Throwable t) { Toast.makeText(this, "Navegador interno indisponível", Toast.LENGTH_LONG).show(); finish(); return; }
         botao(barra, "Buscar", new View.OnClickListener() { public void onClick(View v) { buscar(); }});
-        botao(barra, "Início", new View.OnClickListener() { public void onClick(View v) { web.loadUrl(INICIO); }});
-        botao(barra, "Recarregar", new View.OnClickListener() { public void onClick(View v) { web.reload(); }});
+        for (final String[] c : CATEGORIAS) abas.add(botao(barra, c[0], new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, lista(c[1], c[2])); }}));
+        abas.add(botao(barra, "Para você", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, INICIO); }}));
         botao(barra, "Sair", new View.OnClickListener() { public void onClick(View v) { finish(); }});
         conteudo.addView(barra, new LinearLayout.LayoutParams(-1, -2));
         conteudo.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -64,7 +78,7 @@ public class Video extends Activity {
                 return !(h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be") || h.equals("consent.google.com"));
             }
             @Override public void onReceivedError(WebView w, int c, String d, String u) {
-                Toast.makeText(Video.this, "Sem conexão. Aperte Recarregar.", Toast.LENGTH_LONG).show(); }
+                Toast.makeText(Video.this, "Sem conexão. Confira a internet e escolha uma categoria.", Toast.LENGTH_LONG).show(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View v, CustomViewCallback cb) {
@@ -75,7 +89,7 @@ public class Video extends Activity {
             @Override public void onHideCustomView() { sairCheia(); }
         });
         raiz.post(new Runnable() { public void run() { x = raiz.getWidth() / 2f; y = raiz.getHeight() / 2f; mover(); }});
-        web.loadUrl(INICIO);
+        aba(abas.get(0), lista(CATEGORIAS[0][1], CATEGORIAS[0][2]));
     }
 
     void sairCheia() {
@@ -87,10 +101,10 @@ public class Video extends Activity {
 
     GradientDrawable caixa(int cor) { GradientDrawable g = new GradientDrawable(); g.setColor(cor); g.setCornerRadius(dp(8)); return g; }
 
-    void botao(LinearLayout pai, String t, View.OnClickListener l) {
-        TextView v = new TextView(this); v.setText(t); v.setTextColor(Color.WHITE); v.setTextSize(15);
-        v.setPadding(dp(16), dp(7), dp(16), dp(7)); v.setBackground(caixa(0xFF2A3750)); v.setOnClickListener(l);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.rightMargin = dp(8); pai.addView(v, p);
+    TextView botao(LinearLayout pai, String t, View.OnClickListener l) {
+        TextView v = new TextView(this); v.setText(t); v.setTextColor(Color.WHITE); v.setTextSize(14);
+        v.setPadding(dp(11), dp(7), dp(11), dp(7)); v.setSingleLine(true); v.setBackground(caixa(0xFF2A3750)); v.setOnClickListener(l);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.rightMargin = dp(6); pai.addView(v, p); return v;
     }
 
     void mover() {
@@ -176,7 +190,7 @@ public class Video extends Activity {
         g.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> p, View v, int i, long id) { q.append(t[i]); txt.setText(q + "_"); }});
         d.show(); g.requestFocus();
         d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            String s = q.toString().trim(); if (s.length() == 0) return; d.dismiss(); web.loadUrl("https://m.youtube.com/results?search_query=" + Uri.encode(s)); }});
+            String s = q.toString().trim(); if (s.length() == 0) return; d.dismiss(); aba(null, lista(s, null)); }});
         d.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() { public void onClick(View v) { q.append(' '); txt.setText(q + "_"); }});
         d.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (q.length() > 0) q.setLength(q.length() - 1); txt.setText(q + "_"); }});
     }
