@@ -13,7 +13,7 @@ import java.util.*;
 
 /** TV aberta: lista de canais; cada um abre em tela cheia. Cima/baixo troca de canal. */
 public class Canais extends Activity {
-    static final String PADRAO = "SBT|https://www.sbt.com.br/ao-vivo|1F5FA8\nBand|https://www.band.com.br/ao-vivo/bandeirantes|1B7A4B\n"
+    static final String PADRAO = "SBT|https://www.sbt.com.br/ao-vivo|1F5FA8|5000\nBand|https://www.band.com.br/ao-vivo/bandeirantes|1B7A4B\n"
         + "SBT News|https://www.youtube.com/@SBTNews/live|1F5FA8\nRecord News|https://www.youtube.com/@recordnews/live|3A4A8C\n"
         + "CNN Brasil|https://www.youtube.com/@CNNbrasil/live|A8323A\nTV Aparecida|https://www.youtube.com/@tvaparecida/live|2E6E8E\n";
     static final String AMPLIAR = "(function(){function s(e,k,v){e.style.setProperty(k,v,'important')}var a=null;"
@@ -39,7 +39,7 @@ public class Canais extends Activity {
     boolean ler(String t) {
         List<String[]> n = new ArrayList<String[]>();
         for (String l : t.split("\n")) { String[] c = l.trim().split("\\|");
-            if (c.length == 3 && c[1].startsWith("https://") && c[2].matches("[0-9A-Fa-f]{6}") && c[0].length() > 0) n.add(c); }
+            if ((c.length == 3 || c.length == 4 && c[3].matches("[0-9]{1,5}")) && c[1].startsWith("https://") && c[2].matches("[0-9A-Fa-f]{6}") && c[0].length() > 0) n.add(c); }
         if (n.isEmpty()) return false;
         canais.clear(); canais.addAll(n); return true;
     }
@@ -48,7 +48,7 @@ public class Canais extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         final SharedPreferences sp = getSharedPreferences("canais", 0);
-        if (!ler(sp.getString("lista", PADRAO))) ler(PADRAO);
+        if (!ler(sp.getString("lista2", PADRAO))) ler(PADRAO);
         raiz = new FrameLayout(this); raiz.setBackgroundColor(Color.BLACK);
         try { web = new WebView(this); } catch (Throwable t) { Toast.makeText(this, "Navegador interno indisponível", Toast.LENGTH_LONG).show(); finish(); return; }
         prepararWeb(); raiz.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -76,8 +76,8 @@ public class Canais extends Activity {
         setContentView(raiz); grade.requestFocus();
 
         new Thread() { @Override public void run() { try {
-            final String n = new String(Atualizador.baixar(Atualizador.NUVEM + "canais.txt", 20000, 8000), "UTF-8");
-            ui.post(new Runnable() { public void run() { if (isFinishing() || atual >= 0) return; if (ler(n)) { sp.edit().putString("lista", n).apply(); ad.notifyDataSetChanged(); } }});
+            final String n = new String(Atualizador.baixar(Atualizador.NUVEM + "canais2.txt", 20000, 8000), "UTF-8");
+            ui.post(new Runnable() { public void run() { if (isFinishing() || atual >= 0) return; if (ler(n)) { sp.edit().putString("lista2", n).apply(); ad.notifyDataSetChanged(); } }});
         } catch (Exception e) { } }}.start();
     }
 
@@ -103,18 +103,24 @@ public class Canais extends Activity {
         atual = (i + canais.size()) % canais.size(); pronto = false; abriu = SystemClock.uptimeMillis(); setaAte = 0; seta.setVisibility(View.GONE);
         capa.setText(canais.get(atual)[0] + "\n\nAbrindo..."); capa.setVisibility(View.VISIBLE); menu.setVisibility(View.GONE); faixa.setVisibility(View.GONE);
         raiz.setFocusableInTouchMode(true); raiz.requestFocus();
-        web.loadUrl(canais.get(atual)[1]); ui.removeCallbacks(vigia); ui.postDelayed(vigia, 2500);
+        web.loadUrl(canais.get(atual)[1]); ui.removeCallbacks(clique); ui.removeCallbacks(vigia); ui.postDelayed(vigia, 2500);
     }
 
     private final Runnable vigia = new Runnable() { public void run() {
         if (atual < 0) return; final int canal = atual;
         web.evaluateJavascript(AMPLIAR, new ValueCallback<String>() { public void onReceiveValue(String r) {
             if (canal != atual) return; long t = SystemClock.uptimeMillis() - abriu;
-            if (r != null && r.contains("ok")) { if (!pronto) { pronto = true; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); } }
+            if (r != null && r.contains("ok")) { if (!pronto) { pronto = true; String[] c = canais.get(atual);
+                if (c.length == 4) { ui.postDelayed(clique, Integer.parseInt(c[3])); return; }
+                capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); } }
             else if (!pronto && t > 30000) { pronto = true; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + " não está ao vivo agora. Aperte ▲ ou ▼ para outro canal.", 15000); }
         }});
         ui.postDelayed(this, pronto ? 5000 : 1500);
     }};
+
+    /** Da o play sozinho nos canais que abrem parados (4o campo da lista = espera em ms). */
+    private final Runnable clique = new Runnable() { public void run() { if (atual < 0) return; final int canal = atual; tocar(raiz.getWidth() / 2f, raiz.getHeight() / 2f);
+        ui.postDelayed(new Runnable() { public void run() { if (canal != atual) return; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); }}, 1500); }};
 
     private final Runnable some = new Runnable() { public void run() { faixa.setVisibility(View.GONE); }};
     void avisar(String t, int ms) { faixa.setText(t); faixa.setVisibility(View.VISIBLE); faixa.bringToFront(); ui.removeCallbacks(some); ui.postDelayed(some, ms); }
@@ -146,9 +152,9 @@ public class Canais extends Activity {
 
     @Override public void onBackPressed() {
         if (atual < 0) { finish(); return; }
-        int i = atual; atual = -1; ui.removeCallbacks(vigia); web.loadUrl("about:blank"); capa.setVisibility(View.GONE); faixa.setVisibility(View.GONE); seta.setVisibility(View.GONE);
+        int i = atual; atual = -1; ui.removeCallbacks(clique); ui.removeCallbacks(vigia); web.loadUrl("about:blank"); capa.setVisibility(View.GONE); faixa.setVisibility(View.GONE); seta.setVisibility(View.GONE);
         menu.setVisibility(View.VISIBLE); menu.bringToFront(); grade.requestFocus(); grade.setSelection(i); }
-    @Override protected void onPause() { super.onPause(); ui.removeCallbacks(vigia); if (web != null) web.onPause(); }
+    @Override protected void onPause() { super.onPause(); ui.removeCallbacks(clique); ui.removeCallbacks(vigia); if (web != null) web.onPause(); }
     @Override protected void onStop() { super.onStop(); if (atual >= 0 && web != null) web.loadUrl("about:blank"); }
     @Override protected void onRestart() { super.onRestart(); if (atual >= 0) abrir(atual); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (atual >= 0) { ui.removeCallbacks(vigia); ui.postDelayed(vigia, 1500); } }

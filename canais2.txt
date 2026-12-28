@@ -1,0 +1,10 @@
+SBT|https://www.sbt.com.br/ao-vivo|1F5FA8|5000
+Band|https://www.band.com.br/ao-vivo/bandeirantes|1B7A4B
+RedeTV!|https://www.redetv.uol.com.br/aovivo|B5521B
+TV Cultura|https://cultura.uol.com.br/aovivo/|A8323A
+TV Brasil|https://tvbrasil.ebc.com.br/webtv|1B7A4B
+SBT News|https://www.youtube.com/@SBTNews/live|1F5FA8
+Record News|https://www.youtube.com/@recordnews/live|3A4A8C
+CNN Brasil|https://www.youtube.com/@CNNbrasil/live|A8323A
+Jovem Pan News|https://www.youtube.com/@jovempannews/live|6B3FA0
+TV Aparecida|https://www.youtube.com/@tvaparecida/live|2E6E8E
