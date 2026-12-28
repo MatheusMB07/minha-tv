@@ -104,7 +104,7 @@ public class Canais extends Activity {
     boolean igual(String h) { if (atual < 0 || h == null) return false; String c = Uri.parse(canais.get(atual)[1]).getHost(); if (c.startsWith("www.")) c = c.substring(4); return Video.fim(h, c); }
 
     void abrir(int i) {
-        atual = (i + canais.size()) % canais.size(); pronto = false; abriu = SystemClock.uptimeMillis(); setaAte = 0; seta.setVisibility(View.GONE);
+        atual = (i + canais.size()) % canais.size(); pronto = false; passo = 0; abriu = SystemClock.uptimeMillis(); setaAte = 0; seta.setVisibility(View.GONE);
         capa.setText(canais.get(atual)[0] + "\n\nAbrindo..."); capa.setVisibility(View.VISIBLE); menu.setVisibility(View.GONE); faixa.setVisibility(View.GONE);
         raiz.setFocusableInTouchMode(true); raiz.requestFocus();
         web.loadUrl(canais.get(atual)[1]); ui.removeCallbacks(clique); ui.removeCallbacks(vigia); ui.postDelayed(vigia, 2500);
@@ -122,9 +122,14 @@ public class Canais extends Activity {
         ui.postDelayed(this, pronto ? 5000 : 1500);
     }};
 
-    /** Da o play sozinho nos canais que abrem parados (4o campo da lista = espera em ms). */
-    private final Runnable clique = new Runnable() { public void run() { if (atual < 0) return; final int canal = atual; tocar(raiz.getWidth() / 2f, raiz.getHeight() / 2f);
-        ui.postDelayed(new Runnable() { public void run() { if (canal != atual) return; capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); }}, 1500); }};
+    /** Da o play sozinho nos canais que abrem parados (4o campo da lista = espera em ms). Repete o toque a cada 9 s ate sair som. */
+    private int passo;
+    private final Runnable clique = new Runnable() { public void run() { if (atual < 0) return;
+        boolean som = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive();
+        if (som || passo > 75) { mostrar(); return; }
+        if (passo++ % 9 == 0) tocar(raiz.getWidth() / 2f, raiz.getHeight() / 2f);
+        ui.postDelayed(this, 1000); }};
+    void mostrar() { ui.removeCallbacks(clique); capa.setVisibility(View.GONE); avisar(canais.get(atual)[0] + "     ▲▼ troca de canal     Voltar: lista", 6000); }
 
     private final Runnable some = new Runnable() { public void run() { faixa.setVisibility(View.GONE); }};
     void avisar(String t, int ms) { faixa.setText(t); faixa.setVisibility(View.VISIBLE); faixa.bringToFront(); ui.removeCallbacks(some); ui.postDelayed(some, ms); }
@@ -146,7 +151,7 @@ public class Canais extends Activity {
         if (!baixo) return true;
         boolean com = SystemClock.uptimeMillis() < setaAte;
         if (mais || menos) { if (novo) abrir(atual + (mais ? 1 : -1)); }
-        else if (ok) { if (novo) { if (com) { tocar(x + dp(12), y + dp(12)); comSeta(); } else tocar(raiz.getWidth() / 2f, raiz.getHeight() / 2f); } }
+        else if (ok) { if (novo) { if (pronto && capa.getVisibility() == View.VISIBLE) mostrar(); if (com) { tocar(x + dp(12), y + dp(12)); comSeta(); } else tocar(raiz.getWidth() / 2f, raiz.getHeight() / 2f); } }
         else if (!com && (cima || desce)) { if (novo) abrir(atual + (cima ? 1 : -1)); }
         else { comSeta(); int p = dp(e.getRepeatCount() > 3 ? 34 : 18);
             x = Math.max(0, Math.min(raiz.getWidth() - dp(24), x + (dir ? p : esq ? -p : 0))); y = Math.max(0, Math.min(raiz.getHeight() - dp(24), y + (desce ? p : cima ? -p : 0)));
@@ -161,6 +166,6 @@ public class Canais extends Activity {
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(clique); ui.removeCallbacks(vigia); if (web != null) web.onPause(); }
     @Override protected void onStop() { super.onStop(); if (atual >= 0 && web != null) web.loadUrl("about:blank"); }
     @Override protected void onRestart() { super.onRestart(); if (atual >= 0) abrir(atual); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (atual >= 0) { ui.removeCallbacks(vigia); ui.postDelayed(vigia, 1500); } }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (atual >= 0) { ui.removeCallbacks(vigia); ui.postDelayed(vigia, 1500); if (pronto && capa.getVisibility() == View.VISIBLE) ui.postDelayed(clique, 2000); } }
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); if (web != null) { raiz.removeView(web); web.destroy(); } super.onDestroy(); }
 }
