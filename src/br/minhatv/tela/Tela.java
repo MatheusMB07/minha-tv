@@ -73,7 +73,7 @@ public class Tela extends Activity {
         lista = new Lista(); grade.setAdapter(lista);
         grade.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View v, int i, long id) {
-                if (apps.get(i).pacote.equals(getPackageName())) { abrir(new Intent(Tela.this, Video.class)); return; }
+                if (apps.get(i).pacote.equals(getPackageName())) { abrir(new Intent(Tela.this, Video.class).putExtra("site", apps.get(i).ordem == 2 ? "globoplay" : "youtube")); return; }
                 abrir(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(apps.get(i).alvo).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }});
         grade.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
@@ -136,6 +136,8 @@ public class Tela extends Activity {
             }
             App yt = new App(); yt.nome = "YouTube"; yt.pacote = getPackageName(); yt.ordem = 0; yt.icone = getResources().getDrawable(R.drawable.video, null);
             m.put("yt", yt);
+            App gp = new App(); gp.nome = "Globoplay"; gp.pacote = getPackageName(); gp.ordem = 2; gp.icone = getResources().getDrawable(R.drawable.novelas, null);
+            m.put("gp", gp);
             final List<App> novo = new ArrayList<App>(m.values());
             final Collator c = Collator.getInstance(new Locale("pt", "BR"));
             Collections.sort(novo, new Comparator<App>() { public int compare(App x, App y) {

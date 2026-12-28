@@ -25,7 +25,19 @@ public class Video extends Activity {
         {"Rádio ao vivo", "rádio ao vivo música brasileira", AOVIVO, AZUL}, {"Podcasts", "podcast brasil", SEMANA, AZUL},
         {"Humor", "humor comédia brasil", SEMANA, LARANJA}, {"Receitas", "receita fácil", SEMANA, LARANJA},
         {"Churrasco", "churrasco receita", null, LARANJA}, {"Desenhos", "desenho infantil em português", null, LARANJA}};
+    static final String GLOBO = "https://globoplay.globo.com/";
+    static final String PC = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s Safari/537.36";
+    private boolean globo, pc; private String agente;
     private FrameLayout meio; private LinearLayout atalhos;
+
+    static boolean fim(String h, String d) { return h.equals(d) || h.endsWith("." + d); }
+
+    void modoPc(boolean liga) {
+        pc = liga; WebSettings s = web.getSettings();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(agente);
+        s.setUserAgentString(liga ? String.format(PC, m.find() ? m.group(1) : "119.0.0.0") : null);
+        s.setUseWideViewPort(liga); s.setLoadWithOverviewMode(liga); web.reload(); }
+
     private final java.util.List<TextView> abas = new java.util.ArrayList<TextView>();
 
     static String lista(String busca, String filtro) {
@@ -61,6 +73,7 @@ public class Video extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        globo = "globoplay".equals(getIntent().getStringExtra("site"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         raiz = new FrameLayout(this); raiz.setBackgroundColor(Color.BLACK);
         conteudo = new LinearLayout(this); conteudo.setOrientation(LinearLayout.VERTICAL);
@@ -68,9 +81,16 @@ public class Video extends Activity {
         try { web = new WebView(this); }
         catch (Throwable t) { Toast.makeText(this, "Navegador interno indisponível", Toast.LENGTH_LONG).show(); finish(); return; }
         botao(barra, "Buscar", new View.OnClickListener() { public void onClick(View v) { buscar(); }});
+        if (globo) {
+            botao(barra, "Início", new View.OnClickListener() { public void onClick(View v) { web.loadUrl(GLOBO); }});
+            botao(barra, "Recarregar", new View.OnClickListener() { public void onClick(View v) { web.reload(); }});
+            botao(barra, "Trocar modo", new View.OnClickListener() { public void onClick(View v) { modoPc(!pc);
+                Toast.makeText(Video.this, pc ? "Modo computador" : "Modo celular", Toast.LENGTH_SHORT).show(); }});
+        } else {
         abas.add(botao(barra, "Atalhos", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, null); }}));
         abas.add(botao(barra, "Em alta", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, lista("brasil", SEMANA)); }}));
         abas.add(botao(barra, "Para você", new View.OnClickListener() { public void onClick(View v) { aba((TextView) v, INICIO); }}));
+        }
         botao(barra, "Sair", new View.OnClickListener() { public void onClick(View v) { finish(); }});
         conteudo.addView(barra, new LinearLayout.LayoutParams(-1, -2));
         meio = new FrameLayout(this); meio.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -99,12 +119,17 @@ public class Video extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView w, String u) {
                 Uri i = Uri.parse(u); String h = i.getHost();
                 if (!"https".equals(i.getScheme()) || h == null) return true;
+                if (globo) return !fim(h, "globo.com");
                 return !(h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be") || h.equals("consent.google.com"));
             }
             @Override public void onReceivedError(WebView w, int c, String d, String u) {
-                Toast.makeText(Video.this, "Sem conexão. Confira a internet e escolha outro atalho.", Toast.LENGTH_LONG).show(); }
+                Toast.makeText(Video.this, "Sem conexão. Confira a internet e tente de novo.", Toast.LENGTH_LONG).show(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(final PermissionRequest q) {
+                String h = q.getOrigin() == null ? null : q.getOrigin().getHost();
+                boolean so = java.util.Arrays.equals(q.getResources(), new String[]{PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID});
+                if (globo && so && h != null && fim(h, "globo.com")) q.grant(q.getResources()); else q.deny(); }
             @Override public void onShowCustomView(View v, CustomViewCallback cb) {
                 if (cheia != null) { cb.onCustomViewHidden(); return; }
                 cheia = v; cheiaFim = cb; v.setBackgroundColor(Color.BLACK);
@@ -113,7 +138,8 @@ public class Video extends Activity {
             @Override public void onHideCustomView() { sairCheia(); }
         });
         raiz.post(new Runnable() { public void run() { x = raiz.getWidth() / 2f; y = raiz.getHeight() / 2f; mover(); }});
-        aba(abas.get(0), null);
+        agente = web.getSettings().getUserAgentString();
+        if (globo) { atalhos.setVisibility(View.GONE); web.loadUrl(GLOBO); } else aba(abas.get(0), null);
     }
 
     void sairCheia() {
@@ -196,6 +222,7 @@ public class Video extends Activity {
 
     @Override public void onBackPressed() {
         if (cheia != null) sairCheia();
+        else if (globo) { if (web.canGoBack()) web.goBack(); else finish(); }
         else if (atalhos.getVisibility() == View.VISIBLE) finish();
         else if (String.valueOf(web.getUrl()).contains("/watch") && web.canGoBack()) web.goBack();
         else aba(abas.get(0), null); }
